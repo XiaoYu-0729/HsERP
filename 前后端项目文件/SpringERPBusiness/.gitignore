@@ -1,0 +1,16 @@
+# ---- Maven / 构建产物 ----
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.log
+
+# ---- IDE ----
+.idea/
+*.iml
+*.iws
+.vscode/
+
+# ---- 本机口令（与 DjangoERPFrame/.env 同源，绝不提交） ----
+src/main/resources/application-local.yml
+
+# ---- 运行时目录 ----
+uploads/

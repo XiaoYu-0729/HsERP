@@ -1,0 +1,97 @@
+server:
+  port: 8080
+  # 不设 context-path：积木报表自己的控制器就挂在 /jmreport/** 下
+  # （官方访问地址 http://host:port/jmreport/list），加了 context-path 会变成 /jmreport/jmreport/*。
+  tomcat:
+    max-http-form-post-size: 50MB
+    max-swallow-size: 50MB
+
+spring:
+  application:
+    name: spring-erp-business
+  # 积木报表自带的默认配置里写了 spring.cache.type=redis；本机没有 Redis，
+  # 显式改成进程内缓存，避免启动时连不上 Redis 直接失败。
+  cache:
+    type: simple
+  profiles:
+    # 本机口令放在 application-local.yml（已被 .gitignore 忽略）；
+    # 生产用环境变量 SPRING_DATASOURCE_* 覆盖即可，不必改这里。
+    default: local
+  mvc:
+    problemdetails:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 60MB
+  datasource:
+    # 与 Django 共用同一个 SQL Server 库（报表元数据表也在里面，见 db/ 目录）
+    url: jdbc:sqlserver://${DB_HOST:127.0.0.1}:${DB_PORT:1433};databaseName=${DB_NAME:database};encrypt=false;trustServerCertificate=true
+    username: ${DB_USER:xiaoyu}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+    hikari:
+      pool-name: erp-business-pool
+      minimum-idle: 2
+      maximum-pool-size: 10
+      connection-timeout: 10000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      connection-test-query: SELECT 1
+
+# 积木报表（jeecg.* 是它的配置前缀，别改）
+jeecg:
+  # 图片/附件上传落盘目录（与 Django 的文件根目录分开，避免两套清理逻辑打架）
+  path:
+    upload: ${JIMU_UPLOAD_PATH:D:/HsERP_FIle/jmreport-upload}
+  uploadType: local
+  jmreport:
+    # 接口签名密钥（X-Sign / X-TIMESTAMP 那套验签）：不配会用启动时随机生成的，
+    # 重启后与已经打开的页面、以及 AI 脚本注入的 JIMU_SIGN_SECRET 对不上，
+    # 数据源测试 / 预览 / 导出会报「签名校验失败」。这里固定下来，env 可覆盖。
+    signatureSecret: ${JIMU_SIGN_SECRET:erp-jmreport-sign-2026}
+    # 设计器自动保存（毫秒）—— 积木官方默认行为
+    autoSave: true
+    interval: 300000
+    # 多租户隔离（ERP 的「企业」= 积木的「租户」）：
+    #   saas=true + saasMode=tenant 时，积木按 `jimu_report.tenant_id` 过滤列表，
+    #   并在按 id 取报表时校验归属（SaasModeSecurityUtil），越权直接报错。
+    #   tenant_id 的取值来自 ErpJmReportTokenService.getTenantId()（= 当前企业编号）。
+    saas: true
+    saasMode: tenant
+    # 分页与画布默认值
+    pageSizeNumber: 20
+    # 内置 AI（生成 / 处理报表）：模型固定 deepseek-v4-pro。
+    # base-url / api-key 按实际环境填（本机可用环境变量 JIMU_AI_BASE_URL / JIMU_AI_API_KEY 覆盖）。
+    ai:
+      base-url: ${JIMU_AI_BASE_URL:https://api.deepseek.com}
+      api-key: ${JIMU_AI_API_KEY:sk-8517f789f489436dafcaf2db4cde24a6}
+      model: deepseek-v4-pro
+
+# 本服务自己的配置
+erp:
+  report:
+    # Django → 本服务的服务令牌（必须与 Django 的 JIMU_SERVICE_TOKEN 一致）
+    service-token: ${JIMU_SERVICE_TOKEN:erp-dev-report-token}
+    # 启动时执行 db/jimureport.sqlserver.create.sql（幂等：已存在的表跳过）
+    init-schema: ${JIMU_INIT_SCHEMA:true}
+    # 隐藏积木报表页面自带的蓝色品牌条（只改外观；设 false 即恢复原样）
+    hide-brand-bar: ${JIMU_HIDE_BRAND_BAR:true}
+    # 令牌校验失败时的提示（不回显令牌内容）
+    realm: ERP 业务后端
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    root: info
+    com.springerp.business: debug
+    # 打开积木报表的 SQL 日志（排障用，默认关）
+    org.jeecg.modules.jmreport: warn

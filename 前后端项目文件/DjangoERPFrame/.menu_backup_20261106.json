@@ -1,0 +1,112 @@
+[
+ {
+  "id": "4109d6122b324acab225301aaaaa25a2",
+  "name": "菜单管理",
+  "path": "/system/menu",
+  "parent_id": "8e42eadf07fa491dbce7d2f3c398a981",
+  "level": 2,
+  "sort": 1,
+  "visible": false,
+  "component": "system-menu"
+ },
+ {
+  "id": "07c5a77316ad45b785c59b70e1e2569b",
+  "name": "用户管理",
+  "path": "/system/user",
+  "parent_id": "70874d2705714f388f4cba7aed43cf1d",
+  "level": 3,
+  "sort": 1,
+  "visible": false,
+  "component": "system-user"
+ },
+ {
+  "id": "8e8c0b786784433dbd72e03c85cbdbda",
+  "name": "部门管理",
+  "path": "/system/department",
+  "parent_id": "8f0a09952c68475bac336435ac49e633",
+  "level": 2,
+  "sort": 1,
+  "visible": true,
+  "component": "system-department"
+ },
+ {
+  "id": "48eaf6cd35d44d789262db241d61f7c0",
+  "name": "工作台",
+  "path": "/dashboard",
+  "parent_id": null,
+  "level": 1,
+  "sort": 2,
+  "visible": true,
+  "component": "dashboard"
+ },
+ {
+  "id": "70874d2705714f388f4cba7aed43cf1d",
+  "name": "人员管理",
+  "path": "",
+  "parent_id": "8e42eadf07fa491dbce7d2f3c398a981",
+  "level": 2,
+  "sort": 2,
+  "visible": false,
+  "component": ""
+ },
+ {
+  "id": "a044115250464381b61182a103d54422",
+  "name": "角色管理",
+  "path": "/system/role",
+  "parent_id": "70874d2705714f388f4cba7aed43cf1d",
+  "level": 3,
+  "sort": 2,
+  "visible": false,
+  "component": "system-role"
+ },
+ {
+  "id": "e0f4e2b6b2fa40bba15a4cfd8619eabb",
+  "name": "员工管理",
+  "path": "/system/employee",
+  "parent_id": "8f0a09952c68475bac336435ac49e633",
+  "level": 2,
+  "sort": 2,
+  "visible": true,
+  "component": "system-employee"
+ },
+ {
+  "id": "8e42eadf07fa491dbce7d2f3c398a981",
+  "name": "系统管理",
+  "path": "",
+  "parent_id": null,
+  "level": 1,
+  "sort": 3,
+  "visible": false,
+  "component": ""
+ },
+ {
+  "id": "63f0b1292acc404fad7548e06dea2ba7",
+  "name": "企业信息",
+  "path": "/system/enterprise",
+  "parent_id": "8e42eadf07fa491dbce7d2f3c398a981",
+  "level": 2,
+  "sort": 3,
+  "visible": false,
+  "component": "system-enterprise"
+ },
+ {
+  "id": "8f0a09952c68475bac336435ac49e633",
+  "name": "基础资料",
+  "path": "",
+  "parent_id": null,
+  "level": 1,
+  "sort": 4,
+  "visible": true,
+  "component": ""
+ },
+ {
+  "id": "2df79ffe9df149f78ce601bd9e7313ab",
+  "name": "个人中心",
+  "path": "/profile",
+  "parent_id": null,
+  "level": 1,
+  "sort": 8,
+  "visible": true,
+  "component": "profile"
+ }
+]

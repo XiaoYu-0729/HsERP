@@ -1,0 +1,284 @@
+/* ---------------------------------------------------------------------------
+ * 全局样式：设计变量 + 基础重置 + 少量通用类
+ * 组件内部样式一律 scoped，只有这里放「跨页面复用」的东西
+ * ------------------------------------------------------------------------- */
+:root {
+  --erp-primary: #2563eb;
+  --erp-primary-dark: #1d4ed8;
+  --erp-primary-light: #dbeafe;
+
+  --erp-sidebar-bg: #101a2e;
+  --erp-sidebar-bg-active: #1b2a48;
+  --erp-sidebar-text: #b9c4d8;
+  --erp-sidebar-text-active: #ffffff;
+
+  --erp-page-bg: #f4f6fb;
+  --erp-card-bg: #ffffff;
+  --erp-border: #e5e9f2;
+  --erp-text: #1f2937;
+  --erp-text-secondary: #6b7280;
+
+  --erp-header-h: 56px;
+  --erp-tabs-h: 40px;
+  --erp-topbar-h: 46px;
+
+  --erp-radius: 8px;
+  --erp-shadow: 0 1px 3px rgba(16, 26, 46, 0.06), 0 8px 24px rgba(16, 26, 46, 0.04);
+
+  /* Element Plus 主色覆盖 */
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #5b8def;
+  --el-color-primary-light-5: #8fb2f4;
+  --el-color-primary-light-7: #c2d5f9;
+  --el-color-primary-light-8: #dbe7fc;
+  --el-color-primary-light-9: #eef4fe;
+  --el-color-primary-dark-2: #1d4ed8;
+  --el-border-radius-base: 6px;
+  --el-font-size-base: 13px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 13px;
+  color: var(--erp-text);
+  background: var(--erp-page-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--erp-primary);
+  text-decoration: none;
+}
+
+/* 滚动条：细一点，别抢视线 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------------------------------- 通用类 -------------------------------- */
+.page {
+  padding: 16px;
+}
+
+.card {
+  background: var(--erp-card-bg);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow);
+}
+
+.page-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.page-subtitle {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--erp-text-secondary);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.text-muted {
+  color: var(--erp-text-secondary);
+}
+
+.mono {
+  font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  font-size: 12px;
+}
+
+.tag-soft {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  background: var(--erp-primary-light);
+  color: var(--erp-primary-dark);
+}
+
+/* ---------------------------------------------------------------------------
+ * 后台表格基础样式（统一默认尺寸，不做小号压缩）
+ * 字号 14px、单元格上下各 8px，与 Element Plus 默认一致但集中在这里定义，
+ * 保证「侧边栏列表 / 顶栏组列表」两张表行高、字号、间距完全一样。
+ * 行内一律使用默认尺寸的按钮与标签（不要再用 size="small"）。
+ * ------------------------------------------------------------------------- */
+.el-table {
+  font-size: 14px;
+  --el-table-row-hover-bg-color: #f6f9ff;
+}
+
+.el-table .el-table__cell {
+  padding: 8px 0;
+  /* 统一行高：行内既有纯文本（22px）也有按钮/标签（24~32px），
+     用固定高度 + 垂直居中，保证「每行一样高」，视觉更宽松整齐 */
+  height: 54px;
+}
+
+.el-table .cell {
+  line-height: 22px;
+}
+
+.el-table th.el-table__cell {
+  padding: 10px 0;
+  background: #f8fafd !important;
+  color: #4b5563;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* 树形表格的展开箭头跟随行高 */
+.el-table .el-table__expand-icon,
+.el-table .el-table__placeholder {
+  height: 22px;
+  line-height: 22px;
+}
+
+.el-dialog {
+  border-radius: 10px;
+}
+
+.el-dialog__body {
+  padding-top: 8px;
+}
+
+/* ---------------------------------------------------------------------------
+ * 抽屉表单（添加企业 / 添加用户等统一使用）
+ * 约定：每行最多两个字段，需要整行时给 el-form-item 加 .span-2
+ * ------------------------------------------------------------------------- */
+.drawer-head {
+  padding-right: 12px;
+}
+
+.drawer-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--erp-text);
+}
+
+.drawer-sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.drawer-form-grid {
+  display: grid;
+  /* minmax(0,1fr)：长内容（员工号、邮箱）也不会把列撑破，两列始终等宽 */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18px;
+  align-content: start;
+  /* 同一行的两格按顶部对齐：标签高度不同时输入框也不会错位 */
+  align-items: start;
+}
+
+/* 窄屏（抽屉被压到 <720px 视口时）降为单列，字段不重叠、不横向溢出 */
+@media (max-width: 720px) {
+  .drawer-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .drawer-form-grid .span-2 {
+    grid-column: auto;
+  }
+}
+
+.drawer-form-grid .el-form-item {
+  margin-bottom: 16px;
+}
+
+.drawer-form-grid .span-2 {
+  grid-column: 1 / -1;
+}
+
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* 字段下方的说明文字 */
+.field-tip {
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   用户「在职状态」标签：列表与编辑抽屉共用同一套描边样式
+   用法：<el-tag effect="plain" class="status-tag" :class="`is-${状态值}`">
+   「离职」（员工页）/「禁用」（用户页）用描边弱化，其余状态走 EP 的语义色边框。
+   放在全局是因为两个组件都要用，scoped 样式跨组件不生效。
+--------------------------------------------------------------------------- */
+.status-tag.is-disabled {
+  color: #64748b;
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.status-tag.is-resigned {
+  color: #dc2626;
+  border-color: #dc2626;
+  background-color: #fff;
+}
+
+/* ---------------------------------------------------------------------------
+   侧边栏收缩后，二级菜单以浮层（el-menu--popup）形式 teleport 到 body，
+   scoped 样式覆盖不到它，这里给选中项补上和侧边栏一致的选中反馈。
+   类名来自 AppSidebar 的 popper-class="side-menu-popup"，不会影响其它菜单。
+--------------------------------------------------------------------------- */
+.side-menu-popup .el-menu-item.is-active {
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--el-color-primary);
+  font-weight: 500;
+}
+
+.side-menu-popup .el-menu-item:hover {
+  background: rgba(37, 99, 235, 0.06);
+}

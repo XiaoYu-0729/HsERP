@@ -1,0 +1,792 @@
+/*
+ * ERP 报表皮肤（只覆盖外观，不改积木报表的页面结构与脚本）
+ * ---------------------------------------------------------------------------
+ * 作用：隐藏积木报表页面自带的「蓝色品牌条」——就是顶部那条 #1890ff、47px 高、
+ *      里面只有 logo 图片和右侧空占位（.header-right）的横条。
+ *
+ * 为什么这里要用 !important：
+ *   那个横条是**内联样式**（style="background-color: rgb(24,144,255);
+ *   height: 47px; position: relative; display: flex; ..."），
+ *   普通选择器的 display:none 会被内联的 display:flex 覆盖，所以必须 !important。
+ *
+ * 为什么选择器写得这么具体：
+ *   两个选择器都限定在 .layout 的直接子元素上，且要求「直接含 .header-right」
+ *   或「自己带内联背景色」，不会误伤报表内部的卡片、表格、工具栏。
+ *   第二条是兜底：万一以后版本改掉了内联样式，只要品牌容器 .header-right 还在，
+ *   仍然能隐藏；浏览器不支持 :has() 时该条自动失效，不影响其它规则。
+ * ------------------------------------------------------------------------- */
+
+/* 主规则：品牌条 = .layout 下直接包着 .header-right 的那一层 */
+.layout > div:has(> .header-right) {
+  display: none !important;
+}
+
+/* 兜底规则：.layout 第一个子元素且带内联背景色（当前版本的实际情况） */
+.layout > div:first-child[style*='background-color'] {
+  display: none !important;
+}
+
+/* ===========================================================================
+ * 列表页布局修正
+ * ---------------------------------------------------------------------------
+ * 积木报表把「分页」和「导入报表 / 视图」放在同一个 flex 行里
+ * （display:flex; justify-content:space-between，三个子元素），
+ * 结果分页被挤到工具栏中间、贴着页面顶部，看着像从别处掉下来的。
+ *
+ * 下面只做两件事，都是「visual only」：
+ *   1. 把分页从工具栏行里摘出来，绝对定位到列表下方（右侧与「视图」对齐）；
+ *   2. 把「新建报表」卡片挪到「导入报表」右边，并改成同款按钮外观。
+ * 元素本身没被移动、事件也不会重新绑定，所以 Vue 的渲染与点击行为都不受影响。
+ * =========================================================================== */
+
+/* 定位基准：所有绝对定位都相对当前标签页。
+   列表页要撑满标签内容区（.ivu-tabs 的高度由报表 JS 按窗口算好并 overflow:hidden），
+   否则分页只会贴在列表内容的下沿、列表为空时又跑回顶部。用 :has() 精确限定到
+   「带 .jm-toolbar 的那个标签页」，设计器页面不受影响；浏览器不支持 :has() 时
+   这几条自动失效，退化成下面「列表内下沿」的定位，也不会坏。 */
+.ivu-tabs:has(> .ivu-tabs-content .jm-toolbar) {
+  display: flex;
+  flex-direction: column;
+}
+
+.ivu-tabs:has(> .ivu-tabs-content .jm-toolbar) > .ivu-tabs-bar {
+  flex: none;
+}
+
+.ivu-tabs:has(> .ivu-tabs-content .jm-toolbar) > .ivu-tabs-content {
+  flex: 1;
+  min-height: 0;
+}
+
+.jimu-tab.ivu-tabs-tabpane {
+  position: relative;
+}
+
+.jimu-tab.ivu-tabs-tabpane:has(> div > .jm-toolbar) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* 列表区占满剩余高度（自带滚动条），分页则贴在标签页最底部 */
+.jimu-tab.ivu-tabs-tabpane:has(> div > .jm-toolbar) > div:nth-child(2) {
+  flex: 1;
+  min-height: 0;
+}
+
+/* 分页：右上角工具栏 → 列表底部整条 footer（右侧对齐「视图」，顶部一条细线） */
+.jimu-tab.ivu-tabs-tabpane > div:nth-child(2) {
+  padding-bottom: 36px;
+}
+
+.jimu-tab.ivu-tabs-tabpane > div > .page {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 6; /* 盖在列表内容之上（否则会被后绘制的列表遮住） */
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 36px;
+  padding: 0 38px; /* 右侧与「视图」下拉对齐，左侧与列表留白一致 */
+  margin: 0;
+  background: #fff;
+  border-top: 1px solid #eef2f7;
+}
+
+/* 「新建报表」卡片：移出卡片网格，落到「导入报表」右侧，尺寸收成按钮大小 */
+.jimu-tab.ivu-tabs-tabpane .excel-list-add {
+  position: absolute;
+  /* 与工具栏行同一条基线（见文件末尾「顶部对齐」），行下移 10px 这里也要跟 */
+  top: 10px;
+  /* 由 erp-report-skin.js 量出工具栏左内边距后写入，让卡片与按钮左对齐；
+     脚本没跑起来时用 16px 兜底（工具栏左侧留白） */
+  left: var(--erp-new-report-left, 16px);
+  z-index: 10;
+  width: auto;
+  height: 34px;
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  /* 原来的 .excel-view-item 是 overflow:hidden，会裁掉按钮的边框/焦点环 */
+  overflow: visible;
+}
+
+.jimu-tab.ivu-tabs-tabpane .excel-list-add .report-create-dropdown {
+  height: 100%;
+  /* 原样式用 margin-top 把图标在 184px 大卡片里居中，收成按钮后必须清零 */
+  margin: 0 !important;
+}
+
+.jimu-tab.ivu-tabs-tabpane .excel-list-add .ivu-dropdown-rel {
+  height: 100%;
+}
+
+/* 「新建报表」卡片占住工具栏最左的位置后，工具栏内容整体右移给按钮让位。
+   宽度由脚本实测（卡片是内容自适应宽度），写成固定值一改文案就会压字。 */
+.jimu-tab.ivu-tabs-tabpane .jm-toolbar {
+  padding-left: var(--erp-toolbar-offset, 0px);
+}
+
+/* 卡片里的 <a> 直接长成「次级按钮」：与 iView 默认按钮同高、同圆角、同边框 */
+.jimu-tab.ivu-tabs-tabpane .excel-list-add a {
+  flex-direction: row;
+  gap: 6px;
+  height: 34px;
+  padding: 0 15px;
+  color: #515a6e;
+  background: #fff;
+  border: 1px solid #dcdee2;
+  border-radius: 4px;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.jimu-tab.ivu-tabs-tabpane .excel-list-add a:hover {
+  color: #2d8cf0;
+  border-color: #2d8cf0;
+  background: #f8fbff;
+}
+
+/* 覆盖卡片内联的「大图标 + 竖排大字号」 */
+.jimu-tab.ivu-tabs-tabpane .excel-list-add a i {
+  padding: 0 !important;
+  font-size: 16px !important;
+  line-height: 1;
+}
+
+.jimu-tab.ivu-tabs-tabpane .excel-list-add a p {
+  margin: 0 !important;
+  font-size: 14px !important;
+  line-height: 1;
+  letter-spacing: 0 !important;
+  white-space: nowrap;
+}
+
+
+/* ===========================================================================
+ * 只保留「报表设计」区域
+ * ---------------------------------------------------------------------------
+ * ERP 里的菜单就叫「报表设计」，所以积木报表自己的其他入口一律不出现：
+ *   .template          模板市场（另一个模块）
+ *   .left-bottom-menu  系统配置（共享数据集 / AI 数据建模 / 分享记录）+ 回收站
+ *   .ivu-divider       上面两块之间的分隔线
+ *   .ivu-tabs-bar      只有一个「报表设计」标签，ERP 菜单已经表达了，留着反而像二级导航
+ *   .layout-footer     积木官网 / 文档 / 版权（第三方品牌信息，不属于报表设计）
+ * 保留：左侧搜索框 + 文件夹树（报表设计自己的组织方式）+ 工具栏 + 列表 + 分页。
+ *
+ * 页脚去掉后，壳体（.ivu-layout-has-sider / .ivu-tabs）的 JS 固定高度会留出一条空白带，
+ * 所以把这两层撑到视口高度，让列表真正占满。
+ * =========================================================================== */
+
+.layout .template,
+.layout .left-bottom-menu,
+.layout .ivu-layout-sider-children > .ivu-divider {
+  display: none !important;
+}
+
+.layout:has(.jm-toolbar) .ivu-tabs-bar,
+.layout:has(.jm-toolbar) .layout-footer {
+  display: none !important;
+}
+
+.layout:has(.jm-toolbar) > .ivu-layout.ivu-layout-has-sider {
+  height: 100vh !important;
+}
+
+.layout:has(.jm-toolbar) .ivu-tabs {
+  height: 100% !important;
+}
+
+/* ===========================================================================
+ * 顶部对齐：左侧搜索框 ↔「导入报表 / 新建报表」
+ * ---------------------------------------------------------------------------
+ * 左栏搜索框是 10px 外边距 + 32px 高（10..42），而右侧工具栏行贴顶、按钮 34px（0..34），
+ * 两者中心差 9px，看起来就是「没对齐」。
+ * 处理：搜索框统一成 34px 高（保持 10px 上边距），工具栏行同样下移 10px，
+ * 于是三者都是 10..44，上下边与中心线一致；「新建报表」的绝对定位 top 同步改成 10px。
+ * =========================================================================== */
+
+.layout .search-report-name {
+  height: 34px !important;
+}
+
+.layout .search-report-name .ivu-input {
+  height: 34px;
+}
+
+.jimu-tab.ivu-tabs-tabpane > div:first-child {
+  margin-top: 10px !important;
+}
+
+/* ===========================================================================
+ * 文件夹区域与搜索框「同级平行」
+ * ---------------------------------------------------------------------------
+ * 搜索框是 10..210、34px 高；文件夹树原本多一块 16px 的展开箭头缩进，
+ * 高亮条落在 26..209（`li` 只有 183 宽），看着比搜索框短一截、还往里凹。
+ * 处理：去掉箭头占位、让树/节点/标题都用整栏宽度、标题圆角与高度对齐搜索框，
+ * 于是两者左右边界、宽度、高度一致，形成同级的上下两块。
+ * =========================================================================== */
+
+.layout .category {
+  padding: 0 0 0 10px !important;
+}
+
+.layout .category .ivu-tree {
+  width: 200px !important;
+}
+
+.layout .category .ivu-tree-arrow {
+  display: none !important;
+}
+
+.layout .category .ivu-tree-node__content {
+  width: 100% !important;
+  margin: 0 0 6px !important;
+}
+
+.layout .category .ivu-tree-title {
+  box-sizing: border-box;
+  width: 100% !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+}
+
+.layout .category .ivu-tree-title > span {
+  height: 34px !important;
+}
+
+/* ---------------------------------------------------------------------------
+ * 报表卡片：尺寸收小 + 把积木默认的「Excel 占位图」换成中性的表格图标。
+ * 只作用于带缩略图的报表卡片，不影响「新建报表」那个按钮卡片。
+ * ------------------------------------------------------------------------- */
+
+/* 卡片整体收小（原 240×159 → 168×118） */
+.excel-view-item:has(img) {
+  width: 168px !important;
+  /* 图 86 + 底部名称条 36 + 上下留白，整体压到 128，比原来的 159 紧凑 */
+  height: 128px !important;
+  overflow: hidden;
+}
+
+.excel-view-item:has(img) img {
+  width: 168px !important;
+  max-width: 168px !important;
+  height: 86px !important;
+  min-height: 86px !important;
+  max-height: 86px !important;
+  display: block;
+  /* 不再依赖任何图片文件：用 Element Plus 的 DataAnalysis（报表分析）图标，
+     以 data-URI 内联，随 CSS 一起下发，不会出现 404 或跨目录失灵。
+     尺寸/位置沿用原缩略图区域（168×86），图标本身 38px 居中。 */
+  /* 用 1×1 透明像素替换原图内容：`content: none` 在 Chrome 里对 <img> 不生效，
+     原图（绿色 XLS）会继续盖在背景之上；换成透明图后背景图标才看得见。 */
+  content: url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
+  background-color: #f4f8ff;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201024%201024'%3E%3Cpath%20fill='%232d8cf0'%20d='m665.216%20768%20110.848%20192h-73.856L591.36%20768H433.024L322.176%20960H248.32l110.848-192H160a32%2032%200%200%201-32-32V192H64a32%2032%200%200%201%200-64h896a32%2032%200%201%201%200%2064h-64v544a32%2032%200%200%201-32%2032zM832%20192H192v512h640zM352%20448a32%2032%200%200%201%2032%2032v64a32%2032%200%200%201-64%200v-64a32%2032%200%200%201%2032-32m160-64a32%2032%200%200%201%2032%2032v128a32%2032%200%200%201-64%200V416a32%2032%200%200%201%2032-32m160-64a32%2032%200%200%201%2032%2032v192a32%2032%200%201%201-64%200V352a32%2032%200%200%201%2032-32'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 38px 38px;
+  border-bottom: 1px solid #eaf1fb;
+}
+
+.excel-view-item:has(img) .item-footer {
+  width: 168px !important;
+}
+
+/* ==========================================================================
+ * ERP 报表导出（列表页工具栏）
+ * 需求：放在「导入报表」之后，白底；未勾选报表时禁用。
+ * 勾选状态直接复用积木的 selectJimureportData（与「批量删除」同一份数据）。
+ * ========================================================================== */
+
+.jm-toolbar .erp-export-report {
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid #dcdee2;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #515a6e;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 32px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .15s ease, color .15s ease, background-color .15s ease;
+}
+
+.jm-toolbar .erp-export-report:hover:not(:disabled) {
+  border-color: #2d8cf0;
+  color: #2d8cf0;
+}
+
+.jm-toolbar .erp-export-report:disabled,
+.jm-toolbar .erp-export-report.is-disabled {
+  /* 禁用态也保持白底（与「新建报表」一致的观感），靠文字变灰表达不可点 */
+  background: #ffffff;
+  border-color: #e8eaec;
+  color: #c5c8ce;
+  cursor: not-allowed;
+}
+
+/* 导出格式选择弹框（原生 DOM，不依赖积木的组件库） */
+.erp-export-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, .35);
+}
+
+.erp-export-box {
+  width: 380px;
+  padding: 20px 22px 16px;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .18);
+  font-size: 14px;
+  color: #1f2937;
+}
+
+.erp-export-box h4 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.erp-export-box .erp-export-sub {
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.erp-export-box label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  cursor: pointer;
+}
+
+.erp-export-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.erp-export-actions button {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.erp-export-actions .erp-btn-cancel {
+  border: 1px solid #dcdee2;
+  background: #ffffff;
+  color: #515a6e;
+}
+
+.erp-export-actions .erp-btn-ok {
+  border: 1px solid #2d8cf0;
+  background: #2d8cf0;
+  color: #ffffff;
+}
+
+/* 提示条：顶部居中（操作入口都在上方，底部提示离操作点太远）。
+   多条同时出现时纵向堆叠，互不覆盖；积木自己的 .ivu-message 在场时由脚本下移避让。 */
+.erp-toast-stack {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  /* 高于积木的 .ivu-message（9999），避免被压在下面看不见 */
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: top .18s ease;
+}
+
+.erp-export-toast {
+  padding: 10px 18px;
+  border-radius: 8px;
+  background: rgba(31, 41, 55, .92);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, .18);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: min(78vw, 560px);
+  text-align: center;
+  word-break: break-word;
+}
+
+/* ==========================================================================
+ * 列表页布局重构：搜索框进工具栏 + 文件夹区独立面板
+ * --------------------------------------------------------------------------
+ * 顺序目标：搜索报表名称 → 搜索 → 新建报表 → 导入报表 → 导出报表 →（勾选后）批量…
+ * 「新建报表」是绝对定位卡片，因此搜索框也用绝对定位占住同一行的最左，
+ * 位置全部由 erp-report-skin.js 实测写入 CSS 变量，不写死 px。
+ * ========================================================================== */
+
+/* 侧栏：紧凑加宽（260 → 280）并加右分隔线，与报表区形成明确边界 */
+.ivu-layout-sider {
+  flex: 0 0 280px !important;
+  width: 280px !important;
+  min-width: 240px !important;
+  max-width: 280px !important;
+  padding: 8px 10px 0 !important;
+  box-sizing: border-box;
+  background: #fafbfd !important;
+  border-right: 1px solid #e9edf3;
+}
+
+/* 原「搜索报表名称」已搬到工具栏，侧栏内这个隐藏（DOM 保留，v-model 仍在用） */
+.search-report-name {
+  display: none !important;
+}
+
+/* 侧栏第一项（模板市场）在搜索框搬走后补一点上边距 */
+.ivu-layout-sider-children > .template {
+  margin-top: 2px;
+}
+
+/* ---------------------------------------------------------- 工具栏搜索框 */
+
+.erp-report-search {
+  position: absolute;
+  left: var(--erp-search-left, 16px);
+  top: var(--erp-search-top, 10px);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+}
+
+.erp-report-search-input {
+  width: 190px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #dcdee2;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.erp-report-search-input::placeholder {
+  color: #b7bec9;
+}
+
+.erp-report-search-input:focus {
+  border-color: #2d8cf0;
+  box-shadow: 0 0 0 2px rgba(45, 140, 240, .12);
+}
+
+.erp-report-search-btn {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid #2d8cf0;
+  border-radius: 6px;
+  background: #2d8cf0;
+  color: #ffffff;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .15s ease;
+}
+
+.erp-report-search-btn:hover {
+  background: #2b85e4;
+}
+
+/* -------------------------------------------------------------- 目录面板 */
+
+.erp-dir-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 6px;
+}
+
+.erp-dir-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #dcdee2;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color .15s ease;
+}
+
+.erp-dir-search::placeholder {
+  color: #b7bec9;
+}
+
+.erp-dir-search:focus {
+  border-color: #2d8cf0;
+}
+
+.erp-dir-add {
+  flex: none;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #dcdee2;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .15s ease, color .15s ease;
+}
+
+.erp-dir-add:hover {
+  border-color: #2d8cf0;
+  color: #2d8cf0;
+}
+
+/* 目录区独立成卡片：边框 + 白底 + 圆角 + 极轻投影，与右侧报表区明确分隔 */
+.category.erp-dir-panel {
+  margin: 0 0 8px !important;
+  /* 右侧比左侧多留 4px：行尾图标不贴面板边框 */
+  padding: 6px 10px 8px 6px !important;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+  overflow-y: auto;
+}
+
+.erp-dir-panel .ivu-tree-title {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 5px;
+}
+
+/* 树容器撑满面板：积木默认把 .ivu-tree 限宽 200px，行尾就会离右边一大截 */
+.erp-dir-panel .ivu-tree,
+.erp-dir-panel .ivu-tree-children {
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+/* 行内操作区：只给文本容器留出图标位（不能命中 .erp-dir-ops 自身） */
+.erp-dir-panel .ivu-tree-title > span[draggable] {
+  flex: 1 1 auto;
+  width: auto !important;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-right: 70px;
+}
+
+/* 根节点只隐藏「行」，子层 ul 仍然显示 */
+.erp-dir-panel li.erp-dir-root > .ivu-tree-title,
+.erp-dir-panel li.erp-dir-root > .ivu-tree-arrow {
+  display: none !important;
+}
+
+.erp-dir-ops {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  z-index: 2;
+}
+
+.erp-dir-op {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #8a94a6;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .12s ease, color .12s ease;
+}
+
+.erp-dir-op i {
+  pointer-events: none;
+  font-size: 13px;
+}
+
+.erp-dir-op:hover {
+  background: #eef4ff;
+  color: #2d8cf0;
+}
+
+.erp-dir-op.is-del:hover {
+  background: #feecec;
+  color: #ef4444;
+}
+
+.erp-dir-op.is-toggle i {
+  font-size: 11px;
+  transition: transform .15s ease;
+}
+
+.erp-dir-op.is-toggle.is-open i {
+  transform: rotate(90deg);
+}
+
+.erp-dir-empty {
+  padding: 10px 8px;
+  color: #9aa4b2;
+  font-size: 12px;
+}
+
+/* 删除确认弹框（原生 DOM，不依赖积木组件） */
+.erp-dir-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, .35);
+}
+
+.erp-dir-box {
+  width: 380px;
+  padding: 20px 22px 16px;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .18);
+  font-size: 14px;
+  color: #1f2937;
+}
+
+.erp-dir-box h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.erp-dir-box p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #475569;
+}
+
+.erp-dir-box .erp-dir-warn {
+  margin-top: 8px;
+  color: #b45309;
+  font-size: 12.5px;
+}
+
+.erp-dir-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.erp-dir-actions button {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.erp-dir-actions .erp-btn-cancel {
+  border: 1px solid #dcdee2;
+  background: #ffffff;
+  color: #515a6e;
+}
+
+.erp-dir-actions .erp-btn-ok {
+  border: 1px solid #2d8cf0;
+  background: #2d8cf0;
+  color: #ffffff;
+}
+
+.erp-dir-actions .erp-btn-ok.is-danger {
+  border-color: #ef4444;
+  background: #ef4444;
+}
+
+/* 窄屏紧凑模式：搜索框收窄、侧栏回到 260，避免工具栏挤掉报表卡片 */
+@media (max-width: 1280px) {
+  .erp-report-search-input {
+    width: 150px;
+  }
+
+  .ivu-layout-sider {
+    flex: 0 0 260px !important;
+    width: 260px !important;
+    max-width: 260px !important;
+  }
+}
+
+/* 行内已有自己的展开按钮时，隐藏积木原生的三角箭头，避免两个控件状态不一致 */
+.erp-dir-panel li.erp-has-ops > .ivu-tree-arrow {
+  display: none;
+}
+
+/* 收起态：子层不占位（同时由脚本设置 display，双保险） */
+.erp-dir-panel li.erp-has-ops > ul.ivu-tree-children[style*="display: none"] {
+  display: none !important;
+}
+
+/* ==========================================================================
+ * 末级目录：只有「没有子目录」的目录能作为报表存储位置
+ * --------------------------------------------------------------------------
+ * 有子目录的节点置灰（仍然可以展开/收起、加子目录、删除），点击不选中；
+ * 目录选择控件（移动弹窗 / 设计器「报表信息」）里的同类节点同样置灰并禁止点击。
+ * ========================================================================== */
+
+.erp-dir-panel .ivu-tree-title.erp-dir-locked,
+.erp-dir-panel .ivu-tree-title.erp-dir-locked [title] {
+  color: #aab1bd !important;
+}
+
+.erp-dir-panel .ivu-tree-title.erp-dir-locked {
+  cursor: default;
+}
+
+.category-tree .ivu-tree-title.erp-dir-locked,
+.category-tree .ivu-tree-title.erp-dir-locked [title],
+.move-category-tree .ivu-tree-title.erp-dir-locked,
+.move-category-tree .ivu-tree-title.erp-dir-locked [title] {
+  color: #aab1bd !important;
+  cursor: not-allowed;
+}
+
+/* 选择控件里不显示根节点：只藏「行」，子级 ul 仍然可见（子级是嵌在根 li 里的） */
+.erp-select-root > .ivu-tree-title,
+.erp-select-root > .ivu-tree-arrow {
+  display: none !important;
+}

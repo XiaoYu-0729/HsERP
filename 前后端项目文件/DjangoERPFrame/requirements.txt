@@ -1,0 +1,19 @@
+# DjangoERPFrame 后端依赖（Python 3.11+）
+# 安装：pip install -r requirements.txt
+Django>=5.0,<6.0
+PyJWT>=2.8
+python-dotenv>=1.0
+
+# SQL Server 驱动：mssql-django 是 Django 的 mssql 后端，pyodbc 负责 ODBC 连接
+# 另需在系统层面安装 ODBC Driver 17/18 for SQL Server
+mssql-django>=1.4
+pyodbc>=5.0
+
+# Redis 缓存：刷新令牌会话与图形验证码的共享存储，多进程部署必需
+redis>=5.0
+
+# 图形验证码渲染（缺失时自动降级为 SVG 验证码）
+Pillow>=10.0
+
+# 报表中心：Django 反向代理到 Spring Boot 业务后端（apps/report/proxy.py）
+requests>=2.31
